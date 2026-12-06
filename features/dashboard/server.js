@@ -182,6 +182,7 @@ function createServer(client) {
                 if (!mediaAccess.isAllowed(session.userId)) throw new HttpError(403, 'forbidden', 'The sticker library isn’t available for your account.');
                 return send(res, 200, await mediaApi.upload({ ...ctx, raw: await readRaw(req, mediaCfg.MAX_FILE_BYTES) }), cors);
             }
+            if (path === '/api/media/copy' && req.method === 'POST') return send(res, 200, await mediaApi.copy({ ...ctx, body: await readJson(req) }), cors);
             const m = path.match(/^\/api\/media\/([a-f0-9]{24})(\/file|\/share)?$/i);
             if (m) {
                 const id = m[1];

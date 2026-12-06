@@ -65,6 +65,17 @@ function listView({ items, total, pages, page, filter, usage, scope = 'personal'
         ));
     }
 
+    if (shared && items.length) {
+        components.push(new ActionRowBuilder().addComponents(
+            new StringSelectMenuBuilder()
+                .setCustomId(cid('cpsel', filter, page, sc))
+                .setPlaceholder('📥 Select several to add to your library…')
+                .setMinValues(1)
+                .setMaxValues(items.length)
+                .addOptions(items.map(i => ({ label: i.name, value: String(i._id), emoji: TYPE_META[i.type].emoji })))
+        ));
+    }
+
     components.push(new ActionRowBuilder().addComponents(
         FILTERS.map(f => new ButtonBuilder()
             .setCustomId(cid('filter', f, sc))
@@ -72,13 +83,17 @@ function listView({ items, total, pages, page, filter, usage, scope = 'personal'
             .setStyle(f === filter ? ButtonStyle.Primary : ButtonStyle.Secondary))
     ));
 
-    components.push(new ActionRowBuilder().addComponents(
+    const pageRow = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId(cid('page', filter, page - 1, sc)).setLabel('◀ Prev')
             .setStyle(ButtonStyle.Secondary).setDisabled(page <= 0),
         new ButtonBuilder().setCustomId(cid('page', filter, page + 1, sc)).setLabel('Next ▶')
             .setStyle(ButtonStyle.Secondary).setDisabled(page >= pages - 1),
         new ButtonBuilder().setCustomId(cid('add', sc)).setLabel('➕ Add').setStyle(ButtonStyle.Success)
-    ));
+    );
+    if (shared && total > 0) {
+        pageRow.addComponents(new ButtonBuilder().setCustomId(cid('cpall', sc)).setLabel('📥 Add all to my library').setStyle(ButtonStyle.Primary));
+    }
+    components.push(pageRow);
 
     components.push(new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId(cid('scope', 'p')).setLabel('👤 My library')
@@ -125,7 +140,8 @@ function publicSharedView({ items, total, usage }) {
         ));
     }
     components.push(new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(cid('pubopen', 's')).setLabel('📚 Browse all').setStyle(ButtonStyle.Primary)
+        new ButtonBuilder().setCustomId(cid('pubopen', 's')).setLabel('📚 Browse all').setStyle(ButtonStyle.Primary),
+        ...(total > 0 ? [new ButtonBuilder().setCustomId(cid('cpall', 's')).setLabel('📥 Add all to my library').setStyle(ButtonStyle.Secondary)] : [])
     ));
     return { embeds: [embed], components };
 }
@@ -159,7 +175,11 @@ function itemView(item, buffer, { filter, page, content = '', viewerId }) {
             .setStyle(ButtonStyle.Danger).setDisabled(!canEdit),
         new ButtonBuilder().setCustomId(cid('back', filter, page, sc)).setLabel('⬅ Back').setStyle(ButtonStyle.Secondary)
     )];
-    if (!shared) {
+    if (shared) {
+        components[0].addComponents(
+            new ButtonBuilder().setCustomId(cid('cpone', ...tail)).setLabel('📥 Add to mine').setStyle(ButtonStyle.Secondary)
+        );
+    } else {
         // Personal items can be copied into the shared library.
         components[0].addComponents(
             new ButtonBuilder().setCustomId(cid('share', ...tail)).setLabel('🌐 Share').setStyle(ButtonStyle.Secondary)
@@ -195,4 +215,19 @@ function confirmDeleteView(item, { filter, page }) {
     };
 }
 
-module.exports = { cid, scopeCode, scopeFromCode, listView, publicSharedView, itemView, confirmDeleteView };
+// Result text after copying shared items into the personal library.
+function copySummary({ added, failed, stopped, remaining }) {
+    const lines = [];
+    if (added.length) {
+        const renamed = added.filter(a => a.name !== a.from);
+        lines.push(`📥 Added **${added.length}** item${added.length === 1 ? '' : 's'} to your library.`);
+        if (renamed.length) lines.push(`Renamed because the name was taken: ${renamed.slice(0, 15).map(a => `\`${a.from}\` → \`${a.name}\``).join(', ')}${renamed.length > 15 ? ` …and ${renamed.length - 15} more` : ''}`);
+    } else {
+        lines.push('Nothing was added.');
+    }
+    if (stopped) lines.push(`⚠️ Stopped early: ${stopped}${remaining ? ` (${remaining} not copied)` : ''}`);
+    if (failed.length) lines.push(`⚠️ Could not copy ${failed.length}: ${failed.slice(0, 5).map(f => `\`${f.name}\` (${f.reason})`).join(', ')}`);
+    return clip(lines.join('\n'), 1900);
+}
+
+module.exports = { copySummary, cid, scopeCode, scopeFromCode, listView, publicSharedView, itemView, confirmDeleteView };

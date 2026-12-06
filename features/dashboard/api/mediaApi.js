@@ -118,4 +118,15 @@ const share = guard(async ({ session, body, id }) => {
     return { item: view(item, session.userId) };
 });
 
-module.exports = { getLibrary, getFile, upload, rename, remove, share, wrap };
+// POST /api/media/copy   { ids?: string[] }   shared → personal (omit ids = everything). Taken names get _2, _3, …
+const copy = guard(async ({ session, body }) => {
+    allow(session);
+    const ids = Array.isArray(body?.ids) ? body.ids.filter(x => typeof x === 'string').slice(0, 500) : null;
+    const res = await mediaService.copySharedToPersonal(session.userId, ids, nameOf(session));
+    return {
+        added: res.added.map(a => ({ from: a.from, name: a.name })),
+        failed: res.failed, stopped: res.stopped, remaining: res.remaining || 0
+    };
+});
+
+module.exports = { copy, getLibrary, getFile, upload, rename, remove, share, wrap };

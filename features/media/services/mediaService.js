@@ -186,6 +186,53 @@ class MediaService {
         });
     }
 
+    // Copies items from the SHARED library into the caller's PERSONAL library (shared originals stay).
+    // `ids` = specific shared item ids, or null for everything. A name that is already taken in the
+    // personal library gets _2, _3, … so nothing is skipped over a clash. Stops at the quota.
+    async copySharedToPersonal(userId, ids, addedByName) {
+        assertAllowed(userId);
+        const filter = { ownerId: config.SHARED_OWNER };
+        if (ids) {
+            const oids = ids.map(toObjectId).filter(Boolean);
+            if (!oids.length) return { added: [], failed: [], stopped: null };
+            filter._id = { $in: oids };
+        }
+        const src = await this._items().find(filter).sort({ name: 1 }).limit(500).toArray();
+        const taken = new Set((await this._items().find({ ownerId: userId }).limit(1000).toArray()).map(i => i.name));
+
+        const added = [], failed = [];
+        let stopped = null;
+        for (const item of src) {
+            let buffer;
+            try { buffer = await this.getFileBuffer(userId, item); }
+            catch (err) { failed.push({ name: item.name, reason: err.userMessage || 'file missing' }); continue; }
+
+            let done = false;
+            for (let i = 1; i <= 60 && !done; i++) {
+                const suffix = i === 1 ? '' : `_${i}`;
+                const name = item.name.slice(0, config.NAME_MAX_LENGTH - suffix.length) + suffix;
+                if (taken.has(name)) continue;
+                try {
+                    const created = await this.addItem(userId, {
+                        scope: 'personal', addedByName, name, type: item.type, buffer,
+                        mime: item.mime, ext: item.ext, width: item.width, height: item.height, animated: item.animated
+                    });
+                    taken.add(created.name);
+                    added.push({ from: item.name, name: created.name, id: String(created._id) });
+                    done = true;
+                } catch (err) {
+                    if (err instanceof MediaError && err.code === 'NAME_TAKEN') { taken.add(name); continue; }
+                    if (err instanceof MediaError && err.code === 'QUOTA') { stopped = err.userMessage; break; }
+                    failed.push({ name: item.name, reason: err.userMessage || 'could not copy' });
+                    done = true;
+                }
+            }
+            if (stopped) break;
+            if (!done) failed.push({ name: item.name, reason: 'too many items with that name' });
+        }
+        return { added, failed, stopped, remaining: stopped ? src.length - added.length - failed.length : 0 };
+    }
+
     async rename(userId, id, newName, scope = 'personal') {
         const n = normalizeName(newName);
         if (!n.ok) throw new MediaError(n.error);

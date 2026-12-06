@@ -40,3 +40,8 @@ quotas and storage as the commands. Endpoints (Bearer session, allow-listed user
 `GET /api/media?scope=personal|shared`, `GET /api/media/:id/file[?thumb=1]`, `POST /api/media/upload?name=&type=&scope=`
 (raw image body, one file per request, taken names become `_2`, `_3`…), `PUT /api/media/:id`, `DELETE /api/media/:id`,
 `POST /api/media/:id/share`. `GET /api/me` includes `media: true` for allowed users.
+
+## Copy shared → personal
+Shared library screens (`/media shared:true`, `/shared` → Browse all) have **📥 Add all to my library**, a multi-select
+**📥 Select several…** menu, and **📥 Add to mine** on each shared item. A name already used in your library gets `_2`, `_3`…
+The website does the same (Stickers → Shared library; `POST /api/media/copy {ids?}`).

@@ -11,7 +11,7 @@ const { isAllowed } = require('../services/accessService');
 const { MediaError, AccessDeniedError } = require('../utils/errors');
 const { FILTERS, TYPE_META } = require('../utils/mediaUtils');
 const { InteractionContextType } = require('discord.js');
-const { listView, publicSharedView, itemView, confirmDeleteView, cid, scopeFromCode } = require('../ui/libraryView');
+const { listView, publicSharedView, itemView, confirmDeleteView, copySummary, cid, scopeFromCode } = require('../ui/libraryView');
 
 const EPHEMERAL = MessageFlags.Ephemeral;
 const DENIED_TEXT = '❌ This feature isn\'t available to you.';
@@ -206,7 +206,7 @@ async function handleAutocomplete(interaction) {
 // customId layouts (last arg is always the scope code, p|s):
 //   filter:<filter>:<sc>   page:<filter>:<page>:<sc>   back:<filter>:<page>:<sc>
 //   pick:<filter>:<page>:<sc>   scope:<sc>   add:<sc>
-//   send|rename|del|delyes|delno:<id>:<filter>:<page>:<sc>
+//   send|rename|del|delyes|delno|cpone:<id>:<filter>:<page>:<sc>   cpall:<sc>   cpsel:<filter>:<page>:<sc>
 async function handleComponent(interaction) {
     const userId = interaction.user.id;
     if (!isAllowed(userId)) return notify(interaction, DENIED_TEXT);
@@ -240,6 +240,16 @@ async function handleComponent(interaction) {
             case 'back':
                 await interaction.deferUpdate();
                 return await showList(interaction, userId, parseFilter(args[0]), parsePage(args[1]), scope);
+
+            // Shared → personal copies. Always answer privately; names that clash get _2, _3, …
+            case 'cpall':
+            case 'cpsel':
+            case 'cpone': {
+                await interaction.deferReply({ flags: EPHEMERAL });
+                const ids = action === 'cpsel' ? (interaction.values || []) : action === 'cpone' ? [args[0]] : null;
+                const res = await mediaService.copySharedToPersonal(userId, ids, interaction.user.username);
+                return await interaction.editReply({ content: copySummary(res) });
+            }
 
             case 'delno':
                 await interaction.deferUpdate();

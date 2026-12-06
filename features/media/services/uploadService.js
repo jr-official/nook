@@ -49,19 +49,18 @@ async function download(url) {
     }
 }
 
-async function addFromAttachment(userId, { attachment, name, type, scope = 'personal', addedByName }) {
+// Shared by Discord attachments and website uploads: verify the real file type,
+// process it and store it. `buffer` must already be size-checked by the caller.
+async function addFromBuffer(userId, { buffer, name, type, scope = 'personal', addedByName }) {
     assertAllowed(userId);
 
-    if (attachment.size > config.MAX_FILE_BYTES) {
+    if (buffer.length > config.MAX_FILE_BYTES) {
         throw new MediaError(`File is too large (max ${formatBytes(config.MAX_FILE_BYTES)}).`);
     }
-
-    // Validate the name before spending time downloading.
-    const n = normalizeName(name || nameFromFilename(attachment.name));
+    const n = normalizeName(name);
     if (!n.ok) throw new MediaError(n.error);
 
-    const raw = await download(attachment.url);
-    const info = sniffImage(raw);
+    const info = sniffImage(buffer);
     if (!info) throw new MediaError('Unsupported file. Please upload a PNG, JPG, GIF or WebP image.');
 
     let finalType = type;
@@ -70,7 +69,7 @@ async function addFromAttachment(userId, { attachment, name, type, scope = 'pers
         throw new MediaError('The GIF type needs a .gif file. Use `image` or `sticker` for other formats.');
     }
 
-    const processed = await imageProcessor.process(raw, info, finalType);
+    const processed = await imageProcessor.process(buffer, info, finalType);
 
     return mediaService.addItem(userId, {
         scope,
@@ -86,4 +85,19 @@ async function addFromAttachment(userId, { attachment, name, type, scope = 'pers
     });
 }
 
-module.exports = { addFromAttachment };
+async function addFromAttachment(userId, { attachment, name, type, scope = 'personal', addedByName }) {
+    assertAllowed(userId);
+
+    if (attachment.size > config.MAX_FILE_BYTES) {
+        throw new MediaError(`File is too large (max ${formatBytes(config.MAX_FILE_BYTES)}).`);
+    }
+
+    // Validate the name before spending time downloading.
+    const n = normalizeName(name || nameFromFilename(attachment.name));
+    if (!n.ok) throw new MediaError(n.error);
+
+    const raw = await download(attachment.url);
+    return addFromBuffer(userId, { buffer: raw, name: n.name, type, scope, addedByName });
+}
+
+module.exports = { addFromAttachment, addFromBuffer };

@@ -32,3 +32,11 @@ Outsiders get an ephemeral "not available" on `/media` and are silently ignored 
 
 Slash commands are registered by the moderation feature in one `commands.set()` call
 (`client.extraSlashCommands`), so media must be initialised before moderation in `main.js`.
+
+## Website
+Allowed users also get a **Stickers** page at `jrofficial.org/nook/dashboard/stickers`: browse, search, preview,
+multi-upload (drag & drop), rename, delete, and copy items to the shared library. It uses the same allow-list,
+quotas and storage as the commands. Endpoints (Bearer session, allow-listed users only, own rate limit):
+`GET /api/media?scope=personal|shared`, `GET /api/media/:id/file[?thumb=1]`, `POST /api/media/upload?name=&type=&scope=`
+(raw image body, one file per request, taken names become `_2`, `_3`…), `PUT /api/media/:id`, `DELETE /api/media/:id`,
+`POST /api/media/:id/share`. `GET /api/me` includes `media: true` for allowed users.

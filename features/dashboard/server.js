@@ -12,6 +12,9 @@ const moderationApi = require('./api/moderationApi');
 const loggingApi = require('./api/loggingApi');
 const modSettingsApi = require('./api/modSettingsApi');
 const ticketsApi = require('./api/ticketsApi');
+const mediaApi = require('./api/mediaApi');
+const mediaAccess = require('../media/services/accessService');
+const mediaCfg = require('../media/config/mediaConfig');
 const { PermissionFlagsBits } = require('discord.js');
 
 const MANAGE_GUILD = PermissionFlagsBits.ManageGuild;
@@ -44,6 +47,19 @@ async function readJson(req) {
     if (!size) return {};
     try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
     catch { throw new HttpError(400, 'invalid_json', 'Body must be valid JSON.'); }
+}
+
+// Raw upload body (sticker files), capped at the media file-size limit.
+async function readRaw(req, max) {
+    const declared = Number(req.headers['content-length'] || 0);
+    if (declared > max) throw new HttpError(413, 'too_large', 'That file is too large.');
+    const chunks = []; let size = 0;
+    for await (const c of req) {
+        size += c.length;
+        if (size > max) throw new HttpError(413, 'too_large', 'That file is too large.');
+        chunks.push(c);
+    }
+    return Buffer.concat(chunks);
 }
 
 function corsHeaders(req) {
@@ -141,7 +157,9 @@ function createServer(client) {
         const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
         const session = await sessionService.getSession(token);
         if (!session) throw new HttpError(401, 'unauthorized', 'Please log in again.');
-        if (limited(`tok:${session.tokenHash}`, cfg.RATE.API_PER_MIN)) throw new HttpError(429, 'rate_limited', 'Slow down a little.');
+        // Sticker pages load many thumbnails and bulk uploads, so they get their own, larger bucket.
+        const isMedia = path === '/api/media' || path.startsWith('/api/media/');
+        if (limited(`${isMedia ? 'med' : 'tok'}:${session.tokenHash}`, isMedia ? 900 : cfg.RATE.API_PER_MIN)) throw new HttpError(429, 'rate_limited', 'Slow down a little.');
 
         if (path === '/auth/logout' && req.method === 'POST') { await sessionService.deleteSession(token); return send(res, 200, { ok: true }, cors); }
 
@@ -150,8 +168,33 @@ function createServer(client) {
             return send(res, 200, {
                 user: { id: session.userId, username: session.username, globalName: session.globalName, avatar: session.avatar },
                 guilds: session.guilds.map(g => ({ ...g, botIn: client.guilds.cache.has(g.id) })),
+                media: mediaAccess.isAllowed(session.userId),
                 expiresAt: session.expireAt
             }, cors);
+        }
+
+        // ── sticker library (per user, allow-listed) ────────────────────────
+        if (isMedia) {
+            const q = url.searchParams;
+            const ctx = { client, session, query: q };
+            if (path === '/api/media' && req.method === 'GET') return send(res, 200, await mediaApi.getLibrary(ctx), cors);
+            if (path === '/api/media/upload' && req.method === 'POST') {
+                if (!mediaAccess.isAllowed(session.userId)) throw new HttpError(403, 'forbidden', 'The sticker library isn’t available for your account.');
+                return send(res, 200, await mediaApi.upload({ ...ctx, raw: await readRaw(req, mediaCfg.MAX_FILE_BYTES) }), cors);
+            }
+            const m = path.match(/^\/api\/media\/([a-f0-9]{24})(\/file|\/share)?$/i);
+            if (m) {
+                const id = m[1];
+                if (m[2] === '/file' && req.method === 'GET') {
+                    const f = await mediaApi.getFile({ ...ctx, id });
+                    res.writeHead(200, { 'Content-Type': f.mime, 'Content-Length': f.buffer.length, 'Cache-Control': 'private, max-age=600', 'X-Content-Type-Options': 'nosniff', ...cors });
+                    return res.end(f.buffer);
+                }
+                if (m[2] === '/share' && req.method === 'POST') return send(res, 200, await mediaApi.share({ ...ctx, id, body: await readJson(req) }), cors);
+                if (!m[2] && req.method === 'PUT') return send(res, 200, await mediaApi.rename({ ...ctx, id, body: await readJson(req) }), cors);
+                if (!m[2] && req.method === 'DELETE') return send(res, 200, await mediaApi.remove({ ...ctx, id }), cors);
+            }
+            throw new HttpError(404, 'not_found', 'No such endpoint.');
         }
 
         for (const [method, re, fn] of guildRoutes) {

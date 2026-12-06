@@ -123,6 +123,12 @@ class MediaService {
         return { items, total, pages, page: safePage };
     }
 
+    // Whole library for the website (no paging; capped by the library item limits).
+    async listAll(userId, scope = 'personal') {
+        const ownerId = this._owner(userId, scope);
+        return this._items().find({ ownerId }).sort({ name: 1 }).limit(500).toArray();
+    }
+
     async getItem(userId, id, scope = 'personal') {
         const ownerId = this._owner(userId, scope);
         const _id = toObjectId(id);

@@ -11,6 +11,7 @@ const publicApi = require('./api/publicApi');
 const moderationApi = require('./api/moderationApi');
 const loggingApi = require('./api/loggingApi');
 const modSettingsApi = require('./api/modSettingsApi');
+const automodApi = require('./api/automodApi');
 const ticketsApi = require('./api/ticketsApi');
 const mediaApi = require('./api/mediaApi');
 const mediaAccess = require('../media/services/accessService');
@@ -93,6 +94,8 @@ function createServer(client) {
         ['DELETE', /^\/api\/guilds\/(\d+)\/moderation\/warnings\/([A-Za-z0-9-]{1,32})$/, moderationApi.removeWarning],
         ['GET',  /^\/api\/guilds\/(\d+)\/moderation\/settings$/,     modSettingsApi.getModSettings],
         ['PUT',  /^\/api\/guilds\/(\d+)\/moderation\/settings$/,     modSettingsApi.putModSettings],
+        ['GET',  /^\/api\/guilds\/(\d+)\/automod$/,                  automodApi.getAutomod],
+        ['PUT',  /^\/api\/guilds\/(\d+)\/automod$/,                  automodApi.putAutomod],
         ['GET',  /^\/api\/guilds\/(\d+)\/logging$/,                  loggingApi.getLogging],
         ['PUT',  /^\/api\/guilds\/(\d+)\/logging$/,                  loggingApi.putLogging],
         ['GET',  /^\/api\/guilds\/(\d+)\/tickets$/,                 ticketsApi.getTickets],

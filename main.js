@@ -10,6 +10,7 @@ const mediaFeature     = require('./features/media/media');
 const levelingFeature  = require('./features/leveling/leveling');
 const dashboardFeature = require('./features/dashboard/dashboard');
 const loggingFeature   = require('./features/logging/logging');
+const automodFeature   = require('./features/automod/automod');
 
 const client = new Client({
     intents: [
@@ -39,6 +40,7 @@ async function initializeBot() {
         moderationFeature(client);
         rolesFeature(client);
         loggingFeature(client);
+        automodFeature(client);
         dashboardFeature(client);   // web API for the Nook website (disabled unless configured)
 
         console.log('🤖 Bot features initialized');

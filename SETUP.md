@@ -50,3 +50,7 @@ Embed Links and Attach Files.
 - **Logging**: log channels, event switches, ignored channels.
 - **Moderation → Settings**: warning-point alert and decay, automatic escalation steps, staff roles that can still
   talk in locked channels, and the list of locked channels.
+
+## AutoMod
+No Railway variables. Switch it on in the dashboard (AutoMod page). Nook needs **Manage Messages** (delete) and **Moderate Members** (mute),
+and its role must be above the members it mutes. Message Content intent must be ON (it already is for commands).

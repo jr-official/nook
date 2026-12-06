@@ -72,3 +72,10 @@ The page lives on the website at `/nook/leaderboard/<link-name>` and reads:
 - Shows display name, avatar, level, XP and rank title only. User IDs are never returned.
 - 25 rows per page, top 1000 only, 30 s server cache, 60 requests per minute per IP.
 - Settings: `leaderboard: { public: boolean, slug: string | null }` on `PUT /api/guilds/:id/leveling`; a taken name answers `409 slug_taken`.
+
+### AutoMod
+`GET /api/guilds/:id/automod` → `{ settings, channels, roles, limits }`; `PUT` takes any part of `settings`
+(`enabled`, `muteMinutes`, `warnSeverity`, `ignoredChannels`, `ignoredRoles`, `spam`, `links`, `mentions`, `words`) and returns the saved view.
+Rules: `spam {messages, seconds, duplicates}`, `links {mode: all|invites, allowed[]}`, `mentions {max}`, `words {list[]}`; each has `enabled` and `action` (`delete` | `warn` | `mute`).
+Everything is off until switched on. Staff (Manage Messages / Moderate Members / Manage Server / Administrator), the owner, bots and ignored channels/roles are never touched.
+A `warn` action creates a normal warning case by Nook, so warning points and automatic escalation apply.

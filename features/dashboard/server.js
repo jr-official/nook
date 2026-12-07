@@ -12,6 +12,7 @@ const moderationApi = require('./api/moderationApi');
 const loggingApi = require('./api/loggingApi');
 const modSettingsApi = require('./api/modSettingsApi');
 const automodApi = require('./api/automodApi');
+const appealsApi = require('./api/appealsApi');
 const ticketsApi = require('./api/ticketsApi');
 const mediaApi = require('./api/mediaApi');
 const mediaAccess = require('../media/services/accessService');
@@ -96,6 +97,9 @@ function createServer(client) {
         ['PUT',  /^\/api\/guilds\/(\d+)\/moderation\/settings$/,     modSettingsApi.putModSettings],
         ['GET',  /^\/api\/guilds\/(\d+)\/automod$/,                  automodApi.getAutomod],
         ['PUT',  /^\/api\/guilds\/(\d+)\/automod$/,                  automodApi.putAutomod],
+        ['GET',  /^\/api\/guilds\/(\d+)\/appeals$/,                  appealsApi.listAppeals],
+        ['PUT',  /^\/api\/guilds\/(\d+)\/appeals\/settings$/,         appealsApi.putSettings],
+        ['POST', /^\/api\/guilds\/(\d+)\/appeals\/([a-f0-9]{24})\/decide$/, appealsApi.decide],
         ['GET',  /^\/api\/guilds\/(\d+)\/logging$/,                  loggingApi.getLogging],
         ['PUT',  /^\/api\/guilds\/(\d+)\/logging$/,                  loggingApi.putLogging],
         ['GET',  /^\/api\/guilds\/(\d+)\/tickets$/,                 ticketsApi.getTickets],
@@ -199,6 +203,14 @@ function createServer(client) {
                 if (!m[2] && req.method === 'DELETE') return send(res, 200, await mediaApi.remove({ ...ctx, id }), cors);
             }
             throw new HttpError(404, 'not_found', 'No such endpoint.');
+        }
+
+        // ── ban appeals (the logged-in user's own; no server permissions needed) ──
+        if (path === '/api/appeal') {
+            ready();
+            if (req.method === 'GET') return send(res, 200, await appealsApi.status({ client, session }), cors);
+            if (req.method === 'POST') return send(res, 200, await appealsApi.submit({ client, session, body: await readJson(req) }), cors);
+            throw new HttpError(405, 'method', 'Use GET or POST.');
         }
 
         for (const [method, re, fn] of guildRoutes) {

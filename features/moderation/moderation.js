@@ -21,6 +21,8 @@ const expiryService  = require('./services/expiryService');
 const caseCommand    = require('./commands/case');
 const { purgeCmd, purgeUntilCmd } = require('./commands/purge');
 const { lockCmd, unlockCmd, lockdownCmd, unlockdownCmd } = require('./commands/lock');
+const { aliasCmd, runCmd, rpCmd } = require('./commands/alias');
+const replay = require('./services/replayService');
 const lockService = require('./services/lockService');
 const modSettings = require('./services/modSettingsService');
 
@@ -90,6 +92,9 @@ module.exports = (client) => {
     client.moderationCommands.set('unlock', unlockCmd);
     client.moderationCommands.set('lockdown', lockdownCmd);
     client.moderationCommands.set('unlockdown', unlockdownCmd);
+    client.moderationCommands.set('alias', aliasCmd);
+    client.moderationCommands.set('run', runCmd);
+    client.moderationCommands.set('rp', rpCmd);
 
     client.once(Events.ClientReady, async () => {
         try {
@@ -112,6 +117,7 @@ module.exports = (client) => {
             await caseService.ensureIndexes();
             await lockService.ensureIndexes();
             await modSettings.load();
+            await replay.loadAliases();
             try {
                 const n = await caseService.backfillWarnings(warningService._col());
                 if (n) console.log(`✅ Backfilled ${n} warning case(s) into the moderation database`);
@@ -184,11 +190,17 @@ module.exports = (client) => {
         const args        = message.content.slice(PREFIX.length).trim().split(/ +/);
         const commandName = args.shift().toLowerCase();
 
-        const command = client.moderationCommands.get(commandName);
-        if (!command) return;
+        let command = client.moderationCommands.get(commandName);
+        let runArgs = args;
+        if (!command) {
+            // !<alias> <users>  is the same as  !run <alias> <users>
+            if (!replay.getAlias(message.guild.id, commandName) || !args.length) return;
+            command = client.moderationCommands.get('run');
+            runArgs = [commandName, ...args];
+        }
 
         try {
-            await prefixCommandHandler.handle(message, command, args);
+            await prefixCommandHandler.handle(message, command, runArgs);
         } catch (error) {
             console.error('❌ Error handling prefix command:', error);
             await message.reply('❌ An error occurred while executing this command.');

@@ -15,8 +15,12 @@ const COMMAND_PERMISSIONS = {
     lock:       { flag: PermissionFlagsBits.ManageChannels, label: 'manage channels' },
     unlock:     { flag: PermissionFlagsBits.ManageChannels, label: 'manage channels' },
     lockdown:   { flag: PermissionFlagsBits.ManageChannels, label: 'manage channels' },
-    unlockdown: { flag: PermissionFlagsBits.ManageChannels, label: 'manage channels' }
+    unlockdown: { flag: PermissionFlagsBits.ManageChannels, label: 'manage channels' },
+    alias:      { flag: PermissionFlagsBits.ManageGuild,    label: 'manage the server' },
+    run:        { flag: PermissionFlagsBits.ModerateMembers, label: 'moderate members' },
+    rp:         { flag: PermissionFlagsBits.ModerateMembers, label: 'moderate members' }
 };
+const replay = require('../services/replayService');
 
 module.exports = {
     async handle(interaction, command) {
@@ -34,6 +38,7 @@ module.exports = {
             return interaction.reply({ content: `❌ I do not have permission to ${perm.label} in this server.`, ephemeral: true });
         }
 
+        replay.recordSlash(interaction, command);
         await command.executeSlash(interaction);
     }
 };

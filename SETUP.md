@@ -58,3 +58,8 @@ and its role must be above the members it mutes. Message Content intent must be 
 ## Ban appeals
 Turn on at Dashboard → Appeals and pick a private staff channel where appeals are posted. Banned people appeal at `jrofficial.org/nook/appeal`
 (they log in with Discord there). Nook needs **Ban Members** (to check bans and unban) and View/Send/Embed Links in the appeals channel.
+
+## Shortcuts (`/alias`, `/run`, `/rp`)
+- `/alias add name:spam command:warn options:reason="Spamming" severity=1` saves a shortcut (needs Manage Server). `/alias list`, `/alias remove`.
+- Run it: `/run alias:spam user:@a @b` or `!spam @a @b`. Normal permission checks still apply for the underlying command (ban, kick, mute, unmute, unban, warn).
+- `/rp user:@c` (or `!rp @c`) repeats your previous ban/kick/mute/unmute/unban/warn on other users, keeping the reason and options. It forgets on restart.

@@ -64,3 +64,9 @@ Ban appeals are reviewed with **Ban Members**; mute and warning appeals with **M
 - `/alias add name:spam command:warn options:reason="Spamming" severity=1` saves a shortcut (needs Manage Server). `/alias list`, `/alias remove`.
 - Run it: `/run alias:spam user:@a @b` or `!spam @a @b`. Normal permission checks still apply for the underlying command (ban, kick, mute, unmute, unban, warn).
 - `/rp user:@c` (or `!rp @c`) repeats your previous ban/kick/mute/unmute/unban/warn on other users, keeping the reason and options. It forgets on restart.
+
+## Security (anti-raid and anti-nuke)
+Dashboard → Security. Everything is off until you turn it on. Pick an alert channel (private staff channel; Nook needs View/Send/Embed Links there).
+- **Anti-raid:** N joins within X seconds starts raid mode for a set time. The burst and everyone who joins during it is kicked, banned or timed out. Optional: block accounts younger than N days. Raid mode is kept in memory, so a restart ends it. Needs Kick Members, Ban Members or Moderate Members depending on the action.
+- **Anti-nuke:** limits for channels deleted, roles deleted, members banned and members kicked per time window. Whoever goes over is stripped of roles (or kicked/banned) and an alert is posted. Needs **View Audit Log** (and Manage Roles for stripping) and Nook's role placed high. Owner, Nook and trusted IDs are exempt. Deleted channels and roles are not restored.
+Nothing to set in Railway.

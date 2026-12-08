@@ -12,6 +12,7 @@ const moderationApi = require('./api/moderationApi');
 const loggingApi = require('./api/loggingApi');
 const modSettingsApi = require('./api/modSettingsApi');
 const automodApi = require('./api/automodApi');
+const securityApi = require('./api/securityApi');
 const appealsApi = require('./api/appealsApi');
 const ticketsApi = require('./api/ticketsApi');
 const mediaApi = require('./api/mediaApi');
@@ -97,6 +98,9 @@ function createServer(client) {
         ['PUT',  /^\/api\/guilds\/(\d+)\/moderation\/settings$/,     modSettingsApi.putModSettings],
         ['GET',  /^\/api\/guilds\/(\d+)\/automod$/,                  automodApi.getAutomod],
         ['PUT',  /^\/api\/guilds\/(\d+)\/automod$/,                  automodApi.putAutomod],
+        ['GET',  /^\/api\/guilds\/(\d+)\/security$/,                 securityApi.getSecurity],
+        ['PUT',  /^\/api\/guilds\/(\d+)\/security$/,                 securityApi.putSecurity],
+        ['POST', /^\/api\/guilds\/(\d+)\/security\/raid\/end$/,       securityApi.endRaid],
         ['GET',  /^\/api\/guilds\/(\d+)\/appeals$/,                  appealsApi.listAppeals],
         ['PUT',  /^\/api\/guilds\/(\d+)\/appeals\/settings$/,         appealsApi.putSettings],
         ['POST', /^\/api\/guilds\/(\d+)\/appeals\/([a-f0-9]{24})\/decide$/, appealsApi.decide],

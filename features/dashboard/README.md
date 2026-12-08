@@ -85,3 +85,6 @@ Public side (any logged-in Discord user): `GET /api/appeal` lists what the user 
 Staff (Manage Server): `GET /api/guilds/:id/appeals?status=pending|accepted|denied|all&page=`, `PUT /api/guilds/:id/appeals/settings {enabled, channelId, cooldownDays, intro, types}`,
 `POST /api/guilds/:id/appeals/:appealId/decide {decision: accept|deny, note?}` (Ban Members for bans, Moderate Members for mutes and warnings). Appeals are also posted in the chosen channel with Accept / Deny buttons.
 Accepting unbans the user and records an unban case.
+
+### Security (anti-raid, anti-nuke)
+Staff (Manage Server): `GET|PUT /api/guilds/:id/security` (settings `{alertChannelId, raid:{enabled,joins,seconds,action,durationMinutes,newAccounts:{enabled,days,action}}, nuke:{enabled,action,trusted,channels|roles|bans|kicks:{enabled,limit,seconds}}}`; GET also returns channels, live raid status and Nook's relevant permissions), `POST /api/guilds/:id/security/raid/end`.

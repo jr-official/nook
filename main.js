@@ -11,6 +11,7 @@ const levelingFeature  = require('./features/leveling/leveling');
 const dashboardFeature = require('./features/dashboard/dashboard');
 const loggingFeature   = require('./features/logging/logging');
 const automodFeature   = require('./features/automod/automod');
+const securityFeature  = require('./features/security/security');
 const appealsFeature   = require('./features/appeals/appeals');
 
 const client = new Client({
@@ -42,6 +43,7 @@ async function initializeBot() {
         rolesFeature(client);
         loggingFeature(client);
         automodFeature(client);
+        securityFeature(client);
         appealsFeature(client);
         dashboardFeature(client);   // web API for the Nook website (disabled unless configured)
 

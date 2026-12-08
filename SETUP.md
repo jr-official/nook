@@ -55,9 +55,10 @@ Embed Links and Attach Files.
 No Railway variables. Switch it on in the dashboard (AutoMod page). Nook needs **Manage Messages** (delete) and **Moderate Members** (mute),
 and its role must be above the members it mutes. Message Content intent must be ON (it already is for commands).
 
-## Ban appeals
-Turn on at Dashboard → Appeals and pick a private staff channel where appeals are posted. Banned people appeal at `jrofficial.org/nook/appeal`
-(they log in with Discord there). Nook needs **Ban Members** (to check bans and unban) and View/Send/Embed Links in the appeals channel.
+## Appeals (bans, mutes, warnings)
+Turn on at Dashboard → Appeals, pick a private staff channel where appeals are posted, and choose which kinds people can appeal. People appeal at
+`jrofficial.org/nook/appeal` (they log in with Discord there). Accepting a ban appeal unbans, a mute appeal removes the timeout, a warning appeal removes that warning.
+Ban appeals are reviewed with **Ban Members**; mute and warning appeals with **Moderate Members**. Nook needs the same permissions, plus View/Send/Embed Links in the appeals channel.
 
 ## Shortcuts (`/alias`, `/run`, `/rp`)
 - `/alias add name:spam command:warn options:reason="Spamming" severity=1` saves a shortcut (needs Manage Server). `/alias list`, `/alias remove`.

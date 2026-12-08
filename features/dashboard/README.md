@@ -80,8 +80,8 @@ Rules: `spam {messages, seconds, duplicates}`, `links {mode: all|invites, allowe
 Everything is off until switched on. Staff (Manage Messages / Moderate Members / Manage Server / Administrator), the owner, bots and ignored channels/roles are never touched.
 A `warn` action creates a normal warning case by Nook, so warning points and automatic escalation apply.
 
-### Ban appeals
-Public side (any logged-in Discord user): `GET /api/appeal` lists servers (with appeals on) that currently have the user banned; `POST /api/appeal {guildId, why, unban, extra?}` submits.
-Staff (Manage Server): `GET /api/guilds/:id/appeals?status=pending|accepted|denied|all&page=`, `PUT /api/guilds/:id/appeals/settings {enabled, channelId, cooldownDays, intro}`,
-`POST /api/guilds/:id/appeals/:appealId/decide {decision: accept|deny, note?}` (needs Ban Members). Appeals are also posted in the chosen channel with Accept / Deny buttons.
+### Appeals (ban, mute, warn)
+Public side (any logged-in Discord user): `GET /api/appeal` lists what the user can appeal in servers with appeals on (a ban, an active mute, each active warning); `POST /api/appeal {guildId, type: ban|mute|warn, ref?, why, unban, extra?}` submits (`ref` = the warning's case id).
+Staff (Manage Server): `GET /api/guilds/:id/appeals?status=pending|accepted|denied|all&page=`, `PUT /api/guilds/:id/appeals/settings {enabled, channelId, cooldownDays, intro, types}`,
+`POST /api/guilds/:id/appeals/:appealId/decide {decision: accept|deny, note?}` (Ban Members for bans, Moderate Members for mutes and warnings). Appeals are also posted in the chosen channel with Accept / Deny buttons.
 Accepting unbans the user and records an unban case.

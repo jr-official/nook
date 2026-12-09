@@ -1,7 +1,7 @@
 {
-  "name": "discord-ticket-bot",
+  "name": "nook",
   "version": "1.0.0",
-  "description": "Discord ticket system bot with transcript generation",
+  "description": "Nook: Discord moderation, community tools and dashboard bot",
   "main": "main.js",
   "scripts": {
     "start": "node main.js",

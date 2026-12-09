@@ -1,5 +1,5 @@
 // handlers/messageHandler.js
-const { Events } = require('discord.js');
+const { Events, PermissionFlagsBits } = require('discord.js');
 const CONFIG = require('../config/config');
 const { validateConfig } = require('../utils/validation');
 const { EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder, StringSelectMenuOptionBuilder } = require('discord.js');
@@ -11,6 +11,9 @@ function setupMessageHandler(client) {
         if (!message.guild) return; // guild-only; DMs are enabled for other features
 
         if (message.content === '!setup-tickets') {
+            if (!message.member?.permissions.has(PermissionFlagsBits.Administrator)) {
+                return message.reply('❌ You need Administrator permissions to use this command.');
+            }
             try {
                 const embed = new EmbedBuilder()
                     .setTitle('🎫 Create a Support Ticket')
